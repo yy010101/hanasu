@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HANASU — 話せる英語トレーナー</title>
+<meta name="description" content="間隔反復×文法パターン×シャドーイングで、話せる英語を毎日10分。">
+<meta name="theme-color" content="#16302B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HANASU">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bone:#F6F5EF;
+  --paper:#FFFFFF;
+  --ink:#16302B;
+  --ink-soft:#4A5D58;
+  --pine:#2E6E5C;
+  --pine-lite:#E3EFEA;
+  --verm:#E4572E;
+  --verm-lite:#FBE9E2;
+  --marker:#FFD84D;
+  --line:#E2E0D6;
+  --radius:18px;
+  --font-en:'Fraunces', Georgia, serif;
+  --font-ui:'Inter','Zen Kaku Gothic New','Hiragino Kaku Gothic ProN',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bone);
+  color:var(--ink);
+  font-family:var(--font-ui);
+  font-size:15px;
+  line-height:1.6;
+  display:flex;
+  justify-content:center;
+}
+#app{
+  width:100%;
+  max-width:480px;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+}
+main{flex:1;padding:20px 18px 96px;overflow-y:auto}
+
+/* ---------- type ---------- */
+.h-display{font-family:var(--font-en);font-weight:900;letter-spacing:-.02em}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pine)}
+.jp-sub{color:var(--ink-soft);font-size:13px}
+
+/* ---------- header ---------- */
+header{
+  padding:22px 18px 6px;
+  display:flex;align-items:baseline;justify-content:space-between;
+}
+header .logo{font-family:var(--font-en);font-weight:900;font-size:26px;letter-spacing:-.02em}
+header .logo em{font-style:normal;background:linear-gradient(transparent 62%, var(--marker) 62%)}
+.streak-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--verm-lite);color:var(--verm);
+  font-weight:700;font-size:13px;
+  padding:6px 12px;border-radius:999px;
+}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px;
+  margin-bottom:14px;
+}
+.card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.tap{cursor:pointer;transition:transform .08s ease, box-shadow .12s ease}
+.tap:active{transform:scale(.985)}
+
+/* ---------- home ---------- */
+.hero{
+  background:var(--ink);color:var(--bone);
+  border-radius:22px;padding:24px 20px;margin-bottom:16px;
+  position:relative;overflow:hidden;
+}
+.hero .h-display{font-size:30px;line-height:1.15;margin:6px 0 10px}
+.hero .h-display .hl{background:linear-gradient(transparent 58%, rgba(255,216,77,.85) 58%);color:var(--ink);padding:0 3px}
+.hero p{color:#C6D3CE;font-size:13px}
+.today-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.today-cell{
+  background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:14px 12px;text-align:center;
+}
+.today-cell .num{font-family:var(--font-en);font-weight:900;font-size:26px;line-height:1}
+.today-cell .lbl{font-size:11px;color:var(--ink-soft);margin-top:6px}
+.today-cell.done .num{color:var(--pine)}
+.bar{height:8px;background:var(--pine-lite);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--pine);border-radius:99px;transition:width .4s ease}
+
+.menu-row{
+  display:flex;align-items:center;gap:14px;
+}
+.menu-row .ico{
+  width:46px;height:46px;border-radius:14px;flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+}
+.menu-row .meta{flex:1}
+.menu-row .go{color:var(--ink-soft);font-size:20px}
+.badge{
+  display:inline-block;font-size:11px;font-weight:700;
+  padding:2px 9px;border-radius:99px;background:var(--verm);color:#fff;margin-left:8px;
+}
+.badge.zero{background:var(--line);color:var(--ink-soft)}
+
+/* ---------- nav ---------- */
+nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;
+  padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+  z-index:50;
+}
+nav button{
+  background:none;border:none;font-family:var(--font-ui);
+  font-size:11px;font-weight:600;color:var(--ink-soft);
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:4px 12px;border-radius:12px;cursor:pointer;
+}
+nav button .nico{font-size:20px;line-height:1}
+nav button.on{color:var(--pine);background:var(--pine-lite)}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:block;width:100%;border:none;cursor:pointer;
+  font-family:var(--font-ui);font-weight:700;font-size:15px;
+  padding:15px;border-radius:16px;
+  background:var(--ink);color:var(--bone);
+  transition:transform .08s ease,opacity .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn.pine{background:var(--pine)}
+.btn.verm{background:var(--verm)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.sm{padding:10px 14px;font-size:13px;width:auto;display:inline-block;border-radius:12px}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* ---------- flashcard ---------- */
+.fc-wrap{margin-top:8px}
+.fc-progress{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);margin-bottom:10px;font-weight:600}
+.fc{
+  background:var(--paper);border:1px solid var(--line);border-radius:24px;
+  min-height:320px;padding:30px 22px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  cursor:pointer;position:relative;
+}
+.fc .pos{font-size:12px;font-weight:700;color:var(--pine);letter-spacing:.1em;text-transform:uppercase}
+.fc .word{
+  font-family:var(--font-en);font-weight:900;font-size:44px;line-height:1.1;margin:10px 0 4px;
+  position:relative;display:inline-block;
+}
+.fc .word::after{
+  content:'';position:absolute;left:-4px;right:-4px;bottom:4px;height:14px;
+  background:var(--marker);z-index:-1;border-radius:3px;
+  transform:scaleX(0);transform-origin:left;transition:transform .35s ease;
+}
+.fc.revealed .word::after{transform:scaleX(1)}
+.fc .hint{font-size:12px;color:var(--ink-soft);margin-top:22px}
+.fc .meaning{font-size:20px;font-weight:700;margin-top:14px}
+.fc .example{
+  margin-top:16px;padding:14px;background:var(--bone);border-radius:14px;
+  font-size:14px;text-align:left;width:100%;
+}
+.fc .example .en{font-family:var(--font-en);font-size:16px;font-weight:500}
+.fc .example .jp{color:var(--ink-soft);font-size:12.5px;margin-top:4px}
+.speak-ico{
+  position:absolute;top:16px;right:16px;
+  width:40px;height:40px;border-radius:99px;border:1px solid var(--line);
+  background:var(--paper);font-size:18px;cursor:pointer;
+}
+.rate-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.rate-row button{
+  border:none;border-radius:14px;padding:13px 4px;cursor:pointer;
+  font-weight:700;font-size:13px;font-family:var(--font-ui);
+}
+.rate-row .r-again{background:var(--verm-lite);color:var(--verm)}
+.rate-row .r-hard{background:#FFF3D6;color:#9A6B00}
+.rate-row .r-good{background:var(--pine-lite);color:var(--pine)}
+.rate-row .r-easy{background:var(--ink);color:var(--bone)}
+.rate-row .ivl{display:block;font-size:10px;font-weight:500;opacity:.7;margin-top:2px}
+
+/* ---------- grammar ---------- */
+.lesson-num{
+  font-family:var(--font-en);font-weight:900;font-size:22px;color:var(--pine);
+  width:46px;flex:none;
+}
+.g-pattern{
+  background:var(--ink);color:var(--bone);border-radius:16px;padding:16px;
+  font-family:var(--font-en);font-size:19px;font-weight:700;text-align:center;margin:12px 0;
+}
+.g-ex{border-left:3px solid var(--marker);padding:6px 0 6px 12px;margin:10px 0}
+.g-ex .en{font-family:var(--font-en);font-weight:500;font-size:16px}
+.g-ex .jp{font-size:12.5px;color:var(--ink-soft)}
+.quiz-q{font-size:16px;font-weight:600;margin-bottom:14px}
+.quiz-q .blank{background:var(--marker);border-radius:4px;padding:0 14px;color:transparent}
+.quiz-opt{
+  display:block;width:100%;text-align:left;margin-bottom:9px;
+  background:var(--paper);border:1.5px solid var(--line);border-radius:14px;
+  padding:13px 15px;font-size:15px;font-family:var(--font-ui);cursor:pointer;font-weight:500;
+}
+.quiz-opt.correct{border-color:var(--pine);background:var(--pine-lite);font-weight:700}
+.quiz-opt.wrong{border-color:var(--verm);background:var(--verm-lite)}
+.quiz-fb{font-size:13px;padding:12px 14px;border-radius:12px;margin-top:6px;background:var(--bone)}
+.done-chip{color:var(--pine);font-weight:700;font-size:12px}
+
+/* ---------- speaking ---------- */
+.phrase-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:24px;
+  padding:26px 20px;text-align:center;min-height:250px;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.phrase-card .en{font-family:var(--font-en);font-weight:700;font-size:24px;line-height:1.35}
+.phrase-card .jp{color:var(--ink-soft);margin-top:10px;font-size:14px}
+.mic-btn{
+  width:76px;height:76px;border-radius:99px;border:none;cursor:pointer;
+  background:var(--verm);color:#fff;font-size:30px;margin:18px auto 6px;display:block;
+  box-shadow:0 6px 20px rgba(228,87,46,.35);transition:transform .1s;
+}
+.mic-btn.listening{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.score-big{font-family:var(--font-en);font-weight:900;font-size:42px}
+.heard{font-size:13px;color:var(--ink-soft);font-style:italic;margin-top:6px}
+.word-diff span{margin-right:5px;font-family:var(--font-en);font-size:16px}
+.word-diff .ok{color:var(--pine);font-weight:700}
+.word-diff .ng{color:var(--verm);text-decoration:line-through}
+
+/* ---------- stats ---------- */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat-cell{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat-cell .num{font-family:var(--font-en);font-weight:900;font-size:30px}
+.stat-cell .lbl{font-size:12px;color:var(--ink-soft)}
+.week-row{display:flex;gap:6px;margin-top:12px}
+.week-day{flex:1;text-align:center}
+.week-day .dot{width:100%;aspect-ratio:1;border-radius:10px;background:var(--line)}
+.week-day .dot.hit{background:var(--pine)}
+.week-day .dl{font-size:10px;color:var(--ink-soft);margin-top:4px}
+
+.back-link{background:none;border:none;color:var(--pine);font-weight:700;font-size:14px;cursor:pointer;padding:0;margin-bottom:14px;font-family:var(--font-ui)}
+.section-title{font-size:20px;font-weight:800;margin-bottom:4px}
+.mb8{margin-bottom:8px}.mb16{margin-bottom:16px}.mt16{margin-top:16px}
+.toast{
+  position:fixed;bottom:92px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--bone);padding:11px 20px;border-radius:99px;
+  font-size:13px;font-weight:600;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1}
+.empty{
+  text-align:center;padding:50px 20px;color:var(--ink-soft);
+}
+.empty .big{font-size:44px;margin-bottom:12px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">HANA<em>SU</em></div>
+    <div class="streak-pill">🔥 <span id="streakNum">0</span>日</div>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button data-tab="home" class="on"><span class="nico">🏠</span>ホーム</button>
+    <button data-tab="vocab"><span class="nico">📇</span>単語</button>
+    <button data-tab="grammar"><span class="nico">🧩</span>文法</button>
+    <button data-tab="speak"><span class="nico">🎙️</span>話す</button>
+    <button data-tab="stats"><span class="nico">📈</span>記録</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+/* ============================================================
+   HANASU — SLA-based English trainer
+   Pillars: SRS vocab (SM-2) / pattern grammar / shadowing+ASR
+   ============================================================ */
+
+/* ---------------- DATA: vocabulary (high-frequency conversational core) ---------------- */
+const VOCAB=[
+["achieve","動詞","達成する","She worked hard to achieve her goal.","彼女は目標を達成するために懸命に働いた。"],
+["admit","動詞","認める","I have to admit I was wrong.","自分が間違っていたと認めざるを得ない。"],
+["allow","動詞","許可する","My parents don't allow me to stay out late.","両親は夜遅くまで外出することを許してくれない。"],
+["appreciate","動詞","感謝する","I really appreciate your help.","あなたの助けに本当に感謝しています。"],
+["arrange","動詞","手配する","I'll arrange a meeting for next week.","来週の会議を手配します。"],
+["assume","動詞","仮定する・思い込む","I assumed you already knew.","あなたはもう知っていると思い込んでいました。"],
+["attend","動詞","出席する","Are you going to attend the conference?","その会議に出席する予定ですか？"],
+["avoid","動詞","避ける","Try to avoid making the same mistake.","同じ間違いをしないようにしなさい。"],
+["borrow","動詞","借りる","Can I borrow your pen for a second?","ちょっとペンを借りてもいい？"],
+["bother","動詞","邪魔する・悩ませる","Sorry to bother you, but do you have a minute?","お邪魔してすみませんが、少しお時間ありますか？"],
+["cancel","動詞","キャンセルする","I need to cancel my reservation.","予約をキャンセルする必要があります。"],
+["compare","動詞","比較する","Let's compare the two plans.","2つのプランを比較しましょう。"],
+["complain","動詞","不満を言う","He always complains about the weather.","彼はいつも天気について不満を言う。"],
+["confirm","動詞","確認する","I'd like to confirm my booking.","予約を確認したいのですが。"],
+["consider","動詞","検討する","We should consider all the options.","すべての選択肢を検討すべきだ。"],
+["convince","動詞","納得させる","She convinced me to join the club.","彼女は私をクラブに入るよう説得した。"],
+["decide","動詞","決める","Have you decided what to order?","何を注文するか決めましたか？"],
+["delay","動詞","遅らせる","The flight was delayed by two hours.","フライトは2時間遅れた。"],
+["deliver","動詞","配達する・届ける","They deliver packages on weekends too.","彼らは週末も荷物を配達する。"],
+["deny","動詞","否定する","He denied breaking the window.","彼は窓を割ったことを否定した。"],
+["depend","動詞","頼る・〜次第である","It depends on the weather.","それは天気次第です。"],
+["describe","動詞","描写する・説明する","Can you describe what happened?","何が起きたのか説明してもらえますか？"],
+["deserve","動詞","〜に値する","You deserve a break.","あなたは休憩に値する。"],
+["disturb","動詞","邪魔をする","Please don't disturb me while I'm studying.","勉強中は邪魔しないでください。"],
+["encourage","動詞","励ます","My teacher encouraged me to study abroad.","先生は私に留学を勧めてくれた。"],
+["expect","動詞","予期する・期待する","I didn't expect to see you here.","ここで会うとは思わなかった。"],
+["explain","動詞","説明する","Could you explain that again?","もう一度説明していただけますか？"],
+["figure out","熟語","理解する・解決する","I can't figure out how to use this app.","このアプリの使い方がわからない。"],
+["forgive","動詞","許す","Please forgive me for being late.","遅れたことを許してください。"],
+["guess","動詞","推測する","Guess what happened today!","今日何があったと思う？"],
+["handle","動詞","対処する","She handled the problem very well.","彼女はその問題にとてもうまく対処した。"],
+["hesitate","動詞","ためらう","Don't hesitate to ask questions.","遠慮なく質問してください。"],
+["imagine","動詞","想像する","Imagine living without your phone.","スマホなしの生活を想像してみて。"],
+["improve","動詞","改善する","I want to improve my speaking skills.","スピーキング力を伸ばしたい。"],
+["include","動詞","含む","Does the price include tax?","その価格は税込みですか？"],
+["insist","動詞","主張する・強く求める","He insisted on paying for dinner.","彼は夕食代を払うと言って聞かなかった。"],
+["intend","動詞","意図する","I intend to finish this by Friday.","金曜までにこれを終えるつもりだ。"],
+["invite","動詞","招待する","They invited us to their wedding.","彼らは私たちを結婚式に招待した。"],
+["involve","動詞","関わる・伴う","The job involves a lot of travel.","その仕事は出張が多い。"],
+["manage","動詞","なんとかやり遂げる","I managed to catch the last train.","なんとか終電に間に合った。"],
+["mention","動詞","言及する","She didn't mention anything about it.","彼女はそれについて何も言わなかった。"],
+["mind","動詞","気にする","Do you mind if I open the window?","窓を開けてもいいですか？"],
+["notice","動詞","気づく","I noticed you got a haircut.","髪を切ったことに気づいたよ。"],
+["offer","動詞","申し出る","He offered to drive me home.","彼は家まで車で送ると申し出てくれた。"],
+["owe","動詞","借りがある","How much do I owe you?","いくら払えばいい？"],
+["participate","動詞","参加する","Everyone is welcome to participate.","誰でも参加できます。"],
+["persuade","動詞","説得する","I persuaded him to change his mind.","私は彼を説得して考えを変えさせた。"],
+["postpone","動詞","延期する","The event was postponed until next month.","イベントは来月に延期された。"],
+["prefer","動詞","〜の方を好む","I prefer tea to coffee.","コーヒーより紅茶の方が好きだ。"],
+["pretend","動詞","〜のふりをする","He pretended not to hear me.","彼は聞こえないふりをした。"],
+["promise","動詞","約束する","I promise I'll be there on time.","時間通りに行くと約束する。"],
+["prove","動詞","証明する","The data proves my point.","そのデータが私の主張を証明している。"],
+["realize","動詞","気づく","I just realized I left my wallet at home.","財布を家に忘れたことに今気づいた。"],
+["recommend","動詞","勧める","What do you recommend on the menu?","メニューのおすすめは何ですか？"],
+["refuse","動詞","断る","She refused to give up.","彼女は諦めることを拒んだ。"],
+["regret","動詞","後悔する","You won't regret this decision.","この決断を後悔することはないでしょう。"],
+["remind","動詞","思い出させる","Remind me to call her tomorrow.","明日彼女に電話するよう私に念押しして。"],
+["replace","動詞","取り替える","We need to replace the batteries.","電池を交換する必要がある。"],
+["require","動詞","必要とする","This job requires patience.","この仕事には忍耐が必要だ。"],
+["reserve","動詞","予約する","I'd like to reserve a table for two.","2名でテーブルを予約したいのですが。"],
+["respond","動詞","返答する","He didn't respond to my email.","彼は私のメールに返信しなかった。"],
+["solve","動詞","解決する","We solved the problem together.","私たちは一緒にその問題を解決した。"],
+["suggest","動詞","提案する","I suggest we take a short break.","少し休憩することを提案します。"],
+["suppose","動詞","思う・仮定する","I suppose you're right.","たぶんあなたが正しいと思う。"],
+["translate","動詞","翻訳する","Can you translate this into English?","これを英語に翻訳してもらえますか？"],
+["trust","動詞","信頼する","You can trust me with your secret.","秘密は私に任せて大丈夫だよ。"],
+["wonder","動詞","〜かなと思う","I wonder what time the store opens.","お店は何時に開くのかな。"],
+["available","形容詞","利用できる・都合がつく","Are you available this afternoon?","今日の午後は空いていますか？"],
+["convenient","形容詞","便利な・都合の良い","Is Monday convenient for you?","月曜日はご都合いかがですか？"],
+["crowded","形容詞","混雑した","The train was really crowded this morning.","今朝の電車は本当に混んでいた。"],
+["embarrassed","形容詞","恥ずかしい","I was so embarrassed when I fell.","転んだとき本当に恥ずかしかった。"],
+["exhausted","形容詞","疲れ果てた","I'm exhausted after the long meeting.","長い会議のあとで疲れ果てている。"],
+["familiar","形容詞","よく知っている","Are you familiar with this area?","この辺りには詳しいですか？"],
+["nervous","形容詞","緊張して","I always get nervous before presentations.","プレゼンの前はいつも緊張する。"],
+["reliable","形容詞","信頼できる","She's the most reliable person I know.","彼女は私の知る中で最も信頼できる人だ。"],
+["opportunity","名詞","機会","This is a great opportunity to learn.","これは学ぶ絶好の機会だ。"],
+["appointment","名詞","（面会などの）予約","I have a dentist appointment at three.","3時に歯医者の予約がある。"],
+["deadline","名詞","締め切り","The deadline is this Friday.","締め切りは今週の金曜日だ。"],
+["colleague","名詞","同僚","I'm having lunch with my colleagues.","同僚と昼食をとる予定だ。"],
+["destination","名詞","目的地","We finally arrived at our destination.","ついに目的地に到着した。"],
+["refund","名詞","返金","Can I get a refund for this?","これの返金は可能ですか？"],
+["receipt","名詞","レシート・領収書","Could I have a receipt, please?","レシートをいただけますか？"],
+["luggage","名詞","手荷物","Where can I leave my luggage?","荷物はどこに預けられますか？"],
+["neighborhood","名詞","近所・地域","There's a nice cafe in my neighborhood.","近所に素敵なカフェがある。"],
+["atmosphere","名詞","雰囲気","This restaurant has a great atmosphere.","このレストランは雰囲気がとても良い。"],
+["ingredient","名詞","材料","What ingredients do we need?","どんな材料が必要ですか？"],
+["direction","名詞","方向・道順","Could you give me directions to the station?","駅までの道を教えていただけますか？"],
+["experience","名詞","経験","It was an unforgettable experience.","それは忘れられない経験だった。"],
+["suggestion","名詞","提案","Do you have any suggestions?","何か提案はありますか？"]
+];
+
+/* ---------------- DATA: grammar lessons ---------------- */
+const GRAMMAR=[
+{id:"g1",title:"依頼する",jp:"Could you 〜? / Would you mind 〜ing?",pattern:"Could you + 動詞の原形 …?",
+points:["Can you より Could you の方が丁寧。","さらに丁寧なら Would you mind + 動詞ing（答えは Not at all = いいですよ）。"],
+examples:[{en:"Could you say that again?",jp:"もう一度言っていただけますか？"},{en:"Would you mind closing the door?",jp:"ドアを閉めていただけますか？"}],
+quiz:[
+ {q:"___ you help me with this bag?",opts:["Could","Should","Must"],ans:0,fb:"依頼は Could you 〜? が基本形。"},
+ {q:"Would you mind ___ a photo of us?",opts:["take","taking","to take"],ans:1,fb:"mind の後ろは動詞ing。"},
+ {q:"「Would you mind opening the window?」に「いいですよ」と答えるのは？",opts:["Yes, I would.","Not at all.","No, you can't."],ans:1,fb:"mind =「嫌がる」なので、否定の Not at all がOKの意味。"}]},
+{id:"g2",title:"予定を伝える",jp:"be going to / will の使い分け",pattern:"I'm going to + 動詞 …",
+points:["決めてある予定 → be going to。","その場で決めたこと・意志 → will。","確定した予定（時刻表・アポ）は現在進行形も使える: I'm meeting him at 3."],
+examples:[{en:"I'm going to visit Kyoto next month.",jp:"来月京都に行く予定だ。"},{en:"The phone's ringing — I'll get it!",jp:"電話だ、私が出るよ！"}],
+quiz:[
+ {q:"A: We're out of milk. B: OK, I ___ buy some.",opts:["will","am going to","was"],ans:0,fb:"その場で決めた → will。"},
+ {q:"I ___ meet my friend tomorrow. We planned it last week.",opts:["will","am going to","would"],ans:1,fb:"事前に決めた予定 → be going to。"},
+ {q:"I'm ___ my teacher at 4 p.m. today.（確定アポ）",opts:["meet","meeting","met"],ans:1,fb:"確定した予定は現在進行形で表せる。"}]},
+{id:"g3",title:"経験を語る",jp:"現在完了（have + 過去分詞）",pattern:"Have you ever + 過去分詞 …?",
+points:["経験：Have you ever been to 〜?","回数は once / twice / three times。","「一度もない」は I've never 〜。"],
+examples:[{en:"Have you ever tried natto?",jp:"納豆を食べたことはありますか？"},{en:"I've never been abroad.",jp:"海外に行ったことが一度もない。"}],
+quiz:[
+ {q:"___ you ever seen this movie?",opts:["Did","Have","Do"],ans:1,fb:"経験を聞く → Have you ever + 過去分詞。"},
+ {q:"I have ___ to Okinawa twice.",opts:["been","gone","went"],ans:0,fb:"「行ったことがある」は have been to。have gone は「行ってしまって今いない」。"},
+ {q:"She has ___ eaten sushi.（一度もない）",opts:["ever","never","yet"],ans:1,fb:"否定の経験は never。"}]},
+{id:"g4",title:"理由・意見を言う",jp:"I think 〜 because … / In my opinion",pattern:"I think (that) + 文, because + 文",
+points:["意見 → 理由の順で話すと伝わりやすい。","強い確信: I'm sure (that) 〜。控えめ: I guess / It seems that 〜。"],
+examples:[{en:"I think this plan is better because it saves time.",jp:"時間の節約になるので、この案の方が良いと思います。"},{en:"In my opinion, practice matters most.",jp:"私の意見では、練習が一番大事です。"}],
+quiz:[
+ {q:"I think we should leave early ___ the trains get crowded.",opts:["because","so","but"],ans:0,fb:"理由をつなぐのは because。"},
+ {q:"___ my opinion, this cafe is the best in town.",opts:["On","In","At"],ans:1,fb:"In my opinion で「私の意見では」。"},
+ {q:"控えめに意見を言うときに使うのは？",opts:["I'm sure","I guess","I insist"],ans:1,fb:"I guess は「〜かなと思う」と柔らかい。"}]},
+{id:"g5",title:"比較して選ぶ",jp:"比較級・最上級・as ... as",pattern:"A is 比較級 than B / the 最上級 of ...",
+points:["長い形容詞は more/most をつける。","同じくらい → as + 原級 + as。","「ずっと〜」と差を強調 → much + 比較級。"],
+examples:[{en:"This one is much cheaper than that one.",jp:"こちらの方があれよりずっと安い。"},{en:"It's not as difficult as it looks.",jp:"見た目ほど難しくない。"}],
+quiz:[
+ {q:"This is ___ interesting than the last book.",opts:["more","most","much"],ans:0,fb:"interesting は長い形容詞なので more + than。"},
+ {q:"Today is ___ hot as yesterday.",opts:["so","as","more"],ans:1,fb:"同等比較は as ... as。"},
+ {q:"He is ___ the fastest runner in our class.",opts:["by far","very","too"],ans:0,fb:"by far the 最上級 =「断トツで」。"}]},
+{id:"g6",title:"仮定の話をする",jp:"If + 過去形, would（仮定法過去）",pattern:"If I were you, I would + 動詞 …",
+points:["現実と違う仮定 → If + 過去形, would + 原形。","If I were you =「私があなたなら」でアドバイスに便利。","現実的な条件は If + 現在形, will。"],
+examples:[{en:"If I were you, I would apologize first.",jp:"私があなたなら、まず謝るよ。"},{en:"If it rains tomorrow, we'll stay home.",jp:"明日雨なら家にいるよ。"}],
+quiz:[
+ {q:"If I ___ rich, I would travel the world.",opts:["am","were","will be"],ans:1,fb:"現実と違う仮定は過去形（be は were）。"},
+ {q:"If I were you, I ___ take that job.",opts:["will","would","did"],ans:1,fb:"帰結節は would + 原形。"},
+ {q:"If it ___ sunny tomorrow, let's have a picnic.（現実的な条件）",opts:["is","were","would be"],ans:0,fb:"実現しうる条件は If + 現在形。"}]},
+{id:"g7",title:"経緯を説明する",jp:"接続詞 when / while / after / before",pattern:"When + 文, 文.",
+points:["when 〜のとき / while 〜の間 / after 〜のあと / before 〜の前。","時を表す節の中では未来でも現在形: When he comes, I'll tell him."],
+examples:[{en:"While I was cooking, my phone rang.",jp:"料理をしている間に電話が鳴った。"},{en:"Let's decide before we leave.",jp:"出発する前に決めよう。"}],
+quiz:[
+ {q:"___ I was walking home, I saw an old friend.",opts:["While","Until","Unless"],ans:0,fb:"「〜している間に」は while。"},
+ {q:"I'll call you when I ___ home.",opts:["will get","get","got"],ans:1,fb:"時を表す節では未来の内容でも現在形。"},
+ {q:"Wash your hands ___ you eat.",opts:["after","before","while"],ans:1,fb:"食べる「前に」なので before。"}]},
+{id:"g8",title:"やんわり断る・提案する",jp:"I'd rather / How about / Why don't we",pattern:"How about + 動詞ing …?",
+points:["提案: How about 〜ing? / Why don't we 〜?","好みを添えて断る: I'd rather + 原形 =「むしろ〜したい」。","誘いを断る定番: I'd love to, but 〜。"],
+examples:[{en:"How about meeting at noon instead?",jp:"代わりに正午に会うのはどう？"},{en:"I'd love to, but I have plans tonight.",jp:"行きたいのですが、今夜は予定があって。"}],
+quiz:[
+ {q:"How about ___ a movie this weekend?",opts:["watch","watching","to watch"],ans:1,fb:"How about の後ろは動詞ing。"},
+ {q:"I'd rather ___ at home today.",opts:["stay","staying","to stay"],ans:0,fb:"would rather + 動詞の原形。"},
+ {q:"___ don't we take a taxi?",opts:["How","Why","What"],ans:1,fb:"Why don't we 〜? =「〜しない？」という提案。"}]},
+{id:"g9",title:"受け身で説明する",jp:"受動態（be + 過去分詞）",pattern:"A is + 過去分詞 (by B).",
+points:["「〜される」は be + 過去分詞。","行為者が重要でないときに便利: This temple was built in 1600.","made of（材質そのまま）/ made from（原料が変化）。"],
+examples:[{en:"This song is loved by people all over the world.",jp:"この歌は世界中の人々に愛されている。"},{en:"Cheese is made from milk.",jp:"チーズは牛乳から作られる。"}],
+quiz:[
+ {q:"This castle ___ built 400 years ago.",opts:["is","was","did"],ans:1,fb:"過去の受け身は was/were + 過去分詞。"},
+ {q:"English ___ spoken in many countries.",opts:["is","are","be"],ans:0,fb:"主語 English は単数扱い → is spoken。"},
+ {q:"This desk is made ___ wood.",opts:["from","of","by"],ans:1,fb:"材質が見てわかる場合は made of。"}]},
+{id:"g10",title:"間接的に聞く",jp:"間接疑問文（Do you know + 疑問詞 + S + V）",pattern:"Do you know where + S + V …?",
+points:["疑問詞の後ろは平叙文の語順（S+V）に戻る。","Could you tell me 〜? にすると更に丁寧。","丁寧に道や時間を尋ねる場面で頻出。"],
+examples:[{en:"Do you know where the station is?",jp:"駅がどこにあるかご存知ですか？"},{en:"Could you tell me what time it starts?",jp:"何時に始まるか教えていただけますか？"}],
+quiz:[
+ {q:"Do you know where ___?",opts:["is the bank","the bank is","does the bank"],ans:1,fb:"間接疑問文は S + V の語順。"},
+ {q:"Could you tell me how ___ to the museum?",opts:["get","to get","getting"],ans:1,fb:"how to + 原形 =「〜の仕方」。"},
+ {q:"I wonder ___ she likes this present.",opts:["if","what","who"],ans:0,fb:"「〜かどうか」は if / whether。"}]}
+];
+
+/* ---------------- DATA: speaking phrases by scene ---------------- */
+const SCENES=[
+{id:"daily",title:"日常会話",ico:"☕",phrases:[
+ ["It's been a while! How have you been?","久しぶり！元気だった？"],
+ ["I've been really busy with work lately.","最近仕事で本当に忙しくて。"],
+ ["What do you usually do on weekends?","週末はいつも何してるの？"],
+ ["That sounds like fun. Count me in!","楽しそうだね。私も入れて！"],
+ ["Sorry, I didn't catch that. Could you say it again?","ごめん、聞き取れなかった。もう一度言ってくれる？"],
+ ["Let's keep in touch!","連絡を取り合おうね！"]]},
+{id:"travel",title:"旅行・移動",ico:"✈️",phrases:[
+ ["Could you tell me how to get to the station?","駅までの行き方を教えていただけますか？"],
+ ["How long does it take to get there?","そこまでどのくらい時間がかかりますか？"],
+ ["I'd like to check in, please. I have a reservation.","チェックインをお願いします。予約しています。"],
+ ["Is breakfast included in the price?","料金に朝食は含まれていますか？"],
+ ["Could you take a picture of us, please?","写真を撮っていただけますか？"],
+ ["What time does the last train leave?","終電は何時に出ますか？"]]},
+{id:"restaurant",title:"レストラン",ico:"🍽️",phrases:[
+ ["A table for two, please.","2名でお願いします。"],
+ ["What do you recommend?","おすすめは何ですか？"],
+ ["I'll have the same, please.","同じものをお願いします。"],
+ ["Does this dish contain any nuts?","この料理にナッツは入っていますか？"],
+ ["Could we have the check, please?","お会計をお願いできますか？"],
+ ["Everything was delicious. Thank you!","全部おいしかったです。ありがとう！"]]},
+{id:"opinion",title:"意見・議論",ico:"💬",phrases:[
+ ["In my opinion, we should start earlier.","私の意見では、もっと早く始めるべきです。"],
+ ["That's a good point, but I see it differently.","良い指摘ですが、私は違う見方をしています。"],
+ ["Could you explain what you mean by that?","それはどういう意味か説明していただけますか？"],
+ ["I totally agree with you on that.","その点はまったく同感です。"],
+ ["Let me think about it for a moment.","少し考えさせてください。"],
+ ["To sum up, both plans have their strengths.","まとめると、どちらの案にも強みがあります。"]]},
+{id:"school",title:"学校・仕事",ico:"🏫",phrases:[
+ ["Could you give me some feedback on my presentation?","私のプレゼンにフィードバックをいただけますか？"],
+ ["I'm sorry, I won't be able to make the deadline.","すみません、締め切りに間に合いそうにありません。"],
+ ["Can we schedule a meeting for tomorrow afternoon?","明日の午後に打ち合わせを設定できますか？"],
+ ["I have a question about the assignment.","課題について質問があります。"],
+ ["Thank you for your help. I really learned a lot.","助けていただきありがとうございます。本当に多くを学びました。"],
+ ["Let me know if there's anything I can do.","何かできることがあれば教えてください。"]]}
+];
+
+/* ---------------- state & persistence ---------------- */
+const NEW_PER_DAY=10;
+const DKEY='hanasu_v1';
+let state={cards:{},intro:{date:'',count:0},streak:0,lastDay:'',days:{},xp:0,grammar:{},spoken:0,reviews:0};
+let tab='home', sub=null;
+
+function todayStr(d=new Date()){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+/* Universal persistence: localStorage (real devices / PWA / Capacitor).
+   Falls back to window.storage when running inside Claude artifacts. */
+async function save(){
+  const json=JSON.stringify(state);
+  try{localStorage.setItem(DKEY,json);}catch(e){}
+  try{if(window.storage&&window.storage.set)await window.storage.set(DKEY,json);}catch(e){}
+}
+async function load(){
+  try{const ls=localStorage.getItem(DKEY);if(ls){state=Object.assign(state,JSON.parse(ls));return;}}catch(e){}
+  try{if(window.storage&&window.storage.get){const r=await window.storage.get(DKEY);if(r&&r.value)state=Object.assign(state,JSON.parse(r.value));}}catch(e){}
+}
+function markActivity(){
+  const t=todayStr();
+  state.days[t]=true;
+  if(state.lastDay!==t){
+    const y=new Date();y.setDate(y.getDate()-1);
+    state.streak=(state.lastDay===todayStr(y))?state.streak+1:1;
+    state.lastDay=t;
+  }
+  document.getElementById('streakNum').textContent=state.streak;
+}
+
+/* ---------------- SM-2 scheduler ---------------- */
+function getCard(w){return state.cards[w]||(state.cards[w]={reps:0,int:0,ease:2.5,due:0});}
+function rate(w,q){ // q: 0 again, 3 hard, 4 good, 5 easy
+  const c=getCard(w);const now=Date.now();
+  if(q===0){c.reps=0;c.int=0;c.ease=Math.max(1.3,c.ease-0.2);c.due=now+10*60*1000;}
+  else{
+    c.reps++;
+    if(c.reps===1)c.int=(q===5)?3:1;
+    else if(c.reps===2)c.int=(q===5)?7:(q===3?3:6);
+    else{let m=(q===3)?1.2:c.ease*(q===5?1.3:1);c.int=Math.max(c.int+1,Math.round(c.int*m));}
+    c.ease=Math.max(1.3,c.ease+(0.1-(5-q)*(0.08+(5-q)*0.02)));
+    c.due=now+c.int*24*60*60*1000;
+  }
+  state.reviews++;state.xp+=(q===0?2:8);
+}
+function ivlLabel(w,q){
+  const c=state.cards[w]||{reps:0,int:0,ease:2.5};
+  if(q===0)return'10分';
+  let reps=c.reps+1,int;
+  if(reps===1)int=(q===5)?3:1;
+  else if(reps===2)int=(q===5)?7:(q===3?3:6);
+  else{let m=(q===3)?1.2:c.ease*(q===5?1.3:1);int=Math.max(c.int+1,Math.round(c.int*m));}
+  return int+'日';
+}
+function dueCards(){const now=Date.now();return Object.keys(state.cards).filter(w=>state.cards[w].due<=now&&state.cards[w].reps>=0&&(state.cards[w].reps>0||state.cards[w].due>0));}
+function newRemaining(){
+  const t=todayStr();
+  if(state.intro.date!==t){state.intro={date:t,count:0};}
+  return Math.max(0,NEW_PER_DAY-state.intro.count);
+}
+function newWords(){return VOCAB.map(v=>v[0]).filter(w=>!state.cards[w]);}
+
+/* ---------------- speech ---------------- */
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function speak(text,rate=0.95){
+  if(!('speechSynthesis' in window)){toast('この環境では音声再生が使えません');return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US';u.rate=rate;
+  const pref=voices.find(v=>/en-US/i.test(v.lang)&&/female|samantha|google/i.test(v.name))||voices.find(v=>/en-US/i.test(v.lang))||voices[0];
+  if(pref)u.voice=pref;
+  speechSynthesis.speak(u);
+}
+const ASR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+
+/* ---------------- helpers ---------------- */
+const $=id=>document.getElementById(id);
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function normalize(s){return s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);}
+
+/* ============================================================ RENDER ============================================================ */
+function render(){
+  const m=$('main');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('streakNum').textContent=state.streak;
+  if(tab==='home')m.innerHTML=viewHome();
+  else if(tab==='vocab')m.innerHTML=sub?'':viewVocabHome();
+  else if(tab==='grammar')m.innerHTML=sub?viewLesson(sub):viewGrammarHome();
+  else if(tab==='speak')m.innerHTML=sub?'':viewSpeakHome();
+  else if(tab==='stats')m.innerHTML=viewStats();
+  if(tab==='vocab'&&sub==='session')startVocabSession();
+  if(tab==='speak'&&sub)startSpeakSession(sub);
+  m.scrollTop=0;window.scrollTo(0,0);
+}
+
+/* ---------------- HOME ---------------- */
+function viewHome(){
+  const due=dueCards().length,nw=Math.min(newRemaining(),newWords().length);
+  const gDone=Object.keys(state.grammar).length;
+  const hour=new Date().getHours();
+  const greet=hour<11?'Good morning':hour<18?'Good afternoon':'Good evening';
+  return `
+  <div class="hero">
+    <div class="eyebrow" style="color:#8FB8AA">${greet}</div>
+    <div class="h-display">今日も、<span class="hl">声に出す</span>1日に。</div>
+    <p>語彙 × 文法 × スピーキングを毎日少しずつ。科学的な間隔反復で、忘れる前に思い出す。</p>
+  </div>
+  <div class="today-grid">
+    <div class="today-cell ${due===0?'done':''}"><div class="num">${due}</div><div class="lbl">復習カード</div></div>
+    <div class="today-cell"><div class="num">${nw}</div><div class="lbl">新しい単語</div></div>
+    <div class="today-cell"><div class="num">${gDone}<span style="font-size:14px;color:var(--ink-soft)">/${GRAMMAR.length}</span></div><div class="lbl">文法レッスン</div></div>
+  </div>
+  <div class="card tap menu-row" onclick="go('vocab')">
+    <div class="ico" style="background:var(--pine-lite)">📇</div>
+    <div class="meta"><h3>単語トレーニング${due+nw>0?`<span class="badge">${due+nw}</span>`:'<span class="badge zero">完了</span>'}</h3><div class="jp-sub">間隔反復（SRS）で長期記憶に定着させる</div></div>
+    <div class="go">›</div>
+  </div>
+  <div class="card tap menu-row" onclick="go('grammar')">
+    <div class="ico" style="background:#FFF3D6">🧩</div>
+    <div class="meta"><h3>文法パターン</h3><div class="jp-sub">会話で即使える10の文法パターン＋クイズ</div></div>
+    <div class="go">›</div>
+  </div>
+  <div class="card tap menu-row" onclick="go('speak')">
+    <div class="ico" style="background:var(--verm-lite)">🎙️</div>
+    <div class="meta"><h3>スピーキング</h3><div class="jp-sub">シャドーイング＋発音判定で口を鍛える</div></div>
+    <div class="go">›</div>
+  </div>`;
+}
+
+/* ---------------- VOCAB ---------------- */
+function viewVocabHome(){
+  const due=dueCards().length,nw=Math.min(newRemaining(),newWords().length);
+  const learned=Object.values(state.cards).filter(c=>c.reps>0).length;
+  const pct=Math.round(learned/VOCAB.length*100);
+  return `
+  <div class="eyebrow">Vocabulary</div>
+  <div class="section-title">単語トレーニング</div>
+  <p class="jp-sub mb16">忘却曲線に基づくSM-2アルゴリズム。「思い出す直前」に復習が来ます。</p>
+  <div class="card">
+    <h3>習得状況</h3>
+    <div class="jp-sub">${learned} / ${VOCAB.length} 語を学習済み（${pct}%）</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:16px;text-align:center;margin-bottom:14px">
+      <div style="flex:1"><div class="h-display" style="font-size:30px;color:${due>0?'var(--verm)':'var(--pine)'}">${due}</div><div class="jp-sub">復習が必要</div></div>
+      <div style="flex:1"><div class="h-display" style="font-size:30px">${nw}</div><div class="jp-sub">今日の新規</div></div>
+    </div>
+    <button class="btn pine" ${due+nw===0?'disabled':''} onclick="sub='session';render()">
+      ${due+nw===0?'今日の分は完了 🎉':'学習を始める（'+(due+nw)+'枚）'}
+    </button>
+  </div>
+  <div class="card" style="background:var(--bone);border-style:dashed">
+    <h3 style="font-size:13px">💡 使い方のコツ</h3>
+    <div class="jp-sub" style="font-size:12.5px">カードをタップして意味を確認 → 🔊で発音を聞き、必ず<b>声に出して</b>から自己評価。「簡単」は次回間隔が大きく伸びます。</div>
+  </div>`;
+}
+
+let vq=[],vi=0,revealed=false;
+function startVocabSession(){
+  const nw=newWords().slice(0,Math.min(newRemaining(),newWords().length));
+  vq=[...dueCards(),...nw];vi=0;revealed=false;
+  if(vq.length===0){sub=null;render();return;}
+  drawCard();
+}
+function drawCard(){
+  const m=$('main');
+  if(vi>=vq.length){
+    markActivity();save();
+    m.innerHTML=`<div class="empty"><div class="big">🎉</div>
+      <div class="h-display" style="font-size:26px;color:var(--ink)">Session complete!</div>
+      <p class="mt16">${vq.length}枚のカードを学習しました。<br>+${vq.length*8} XP</p>
+      <button class="btn mt16" onclick="sub=null;render()">単語メニューに戻る</button></div>`;
+    return;
+  }
+  const w=vq[vi];const v=VOCAB.find(x=>x[0]===w);const isNew=!state.cards[w]||state.cards[w].reps===0&&state.cards[w].due===0;
+  m.innerHTML=`
+  <button class="back-link" onclick="sub=null;render()">‹ 中断して戻る</button>
+  <div class="fc-progress"><span>${vi+1} / ${vq.length}</span><span>${isNew?'🆕 新しい単語':'🔁 復習'}</span></div>
+  <div class="fc ${revealed?'revealed':''}" id="fc" onclick="revealCard()">
+    <button class="speak-ico" onclick="event.stopPropagation();speak('${w.replace(/'/g,"\\'")}')">🔊</button>
+    <div class="pos">${v[1]}</div>
+    <div class="word">${esc(w)}</div>
+    ${revealed?`
+      <div class="meaning">${esc(v[2])}</div>
+      <div class="example">
+        <div class="en">${esc(v[3])} <span onclick="event.stopPropagation();speak('${v[3].replace(/'/g,"\\'")}')" style="cursor:pointer">🔊</span></div>
+        <div class="jp">${esc(v[4])}</div>
+      </div>`:
+      `<div class="hint">タップして意味を表示</div>`}
+  </div>
+  ${revealed?`
+  <div class="rate-row">
+    <button class="r-again" onclick="doRate(0)">もう一度<span class="ivl">${ivlLabel(w,0)}</span></button>
+    <button class="r-hard" onclick="doRate(3)">難しい<span class="ivl">${ivlLabel(w,3)}</span></button>
+    <button class="r-good" onclick="doRate(4)">普通<span class="ivl">${ivlLabel(w,4)}</span></button>
+    <button class="r-easy" onclick="doRate(5)">簡単<span class="ivl">${ivlLabel(w,5)}</span></button>
+  </div>`:''}`;
+}
+function revealCard(){if(!revealed){revealed=true;speak(vq[vi]);drawCard();}}
+function doRate(q){
+  const w=vq[vi];
+  const wasNew=!state.cards[w];
+  rate(w,q);
+  if(wasNew)state.intro.count++;
+  if(q===0)vq.push(w); // requeue within session
+  vi++;revealed=false;save();drawCard();
+}
+
+/* ---------------- GRAMMAR ---------------- */
+function viewGrammarHome(){
+  return `
+  <div class="eyebrow">Grammar</div>
+  <div class="section-title">文法パターン</div>
+  <p class="jp-sub mb16">会話で最頻出の10パターン。読む→聞く→クイズの3ステップ。</p>
+  ${GRAMMAR.map((g,i)=>`
+  <div class="card tap menu-row" onclick="sub='${g.id}';render()">
+    <div class="lesson-num">${String(i+1).padStart(2,'0')}</div>
+    <div class="meta"><h3>${g.title} ${state.grammar[g.id]!==undefined?'<span class="done-chip">✓ '+state.grammar[g.id]+'/'+g.quiz.length+'</span>':''}</h3>
+    <div class="jp-sub">${g.jp}</div></div>
+    <div class="go">›</div>
+  </div>`).join('')}`;
+}
+let qi=0,qScore=0,qAnswered=false;
+function viewLesson(id){
+  const g=GRAMMAR.find(x=>x.id===id);qi=0;qScore=0;qAnswered=false;
+  return `
+  <button class="back-link" onclick="sub=null;render()">‹ 文法一覧</button>
+  <div class="eyebrow">Lesson ${GRAMMAR.indexOf(g)+1}</div>
+  <div class="section-title">${g.title}</div>
+  <div class="g-pattern">${esc(g.pattern)}</div>
+  <div class="card">
+    ${g.points.map(p=>`<div class="jp-sub mb8">・${p}</div>`).join('')}
+    ${g.examples.map(e=>`<div class="g-ex"><div class="en">${esc(e.en)} <span onclick="speak('${e.en.replace(/'/g,"\\'")}')" style="cursor:pointer">🔊</span></div><div class="jp">${esc(e.jp)}</div></div>`).join('')}
+  </div>
+  <div class="card" id="quizBox"></div>`;
+}
+function drawQuiz(g){
+  const box=$('quizBox');
+  if(qi>=g.quiz.length){
+    state.grammar[g.id]=qScore;state.xp+=qScore*10;markActivity();save();
+    box.innerHTML=`<div style="text-align:center">
+      <div class="h-display" style="font-size:34px">${qScore} / ${g.quiz.length}</div>
+      <p class="jp-sub">${qScore===g.quiz.length?'パーフェクト！このパターンは会話で即使えます。':'間違えた問題の解説をもう一度読んでみましょう。'}</p>
+      <button class="btn pine mt16" onclick="sub=null;render()">一覧に戻る</button></div>`;
+    return;
+  }
+  const q=g.quiz[qi];
+  box.innerHTML=`
+  <div class="eyebrow mb8">Quiz ${qi+1} / ${g.quiz.length}</div>
+  <div class="quiz-q">${esc(q.q)}</div>
+  ${q.opts.map((o,i)=>`<button class="quiz-opt" data-i="${i}" onclick="answerQuiz('${g.id}',${i})">${esc(o)}</button>`).join('')}
+  <div id="quizFb"></div>`;
+}
+function answerQuiz(gid,i){
+  if(qAnswered)return;qAnswered=true;
+  const g=GRAMMAR.find(x=>x.id===gid);const q=g.quiz[qi];
+  document.querySelectorAll('.quiz-opt').forEach(b=>{
+    const bi=+b.dataset.i;
+    if(bi===q.ans)b.classList.add('correct');
+    else if(bi===i)b.classList.add('wrong');
+  });
+  if(i===q.ans)qScore++;
+  $('quizFb').innerHTML=`<div class="quiz-fb">${i===q.ans?'✅ 正解！':'❌ 惜しい。'} ${esc(q.fb)}</div>
+  <button class="btn mt16" onclick="qi++;qAnswered=false;drawQuiz(GRAMMAR.find(x=>x.id==='${gid}'))">${qi+1>=g.quiz.length?'結果を見る':'次の問題 ›'}</button>`;
+}
+
+/* ---------------- SPEAKING ---------------- */
+function viewSpeakHome(){
+  return `
+  <div class="eyebrow">Speaking</div>
+  <div class="section-title">スピーキング</div>
+  <p class="jp-sub mb16">お手本を聞く → シャドーイング → マイクで判定。声に出した回数がスコアです。</p>
+  ${SCENES.map(s=>`
+  <div class="card tap menu-row" onclick="sub='${s.id}';render()">
+    <div class="ico" style="background:var(--bone)">${s.ico}</div>
+    <div class="meta"><h3>${s.title}</h3><div class="jp-sub">${s.phrases.length}フレーズ</div></div>
+    <div class="go">›</div>
+  </div>`).join('')}
+  <div class="card" style="background:var(--bone);border-style:dashed">
+    <h3 style="font-size:13px">🎙️ 発音判定について</h3>
+    <div class="jp-sub" style="font-size:12.5px">音声認識はブラウザのマイク機能を使います。使えない環境では自己評価モードに自動で切り替わります。</div>
+  </div>`;
+}
+let si=0,recognizing=false;
+function startSpeakSession(sceneId){
+  si=0;drawPhrase(sceneId);
+}
+function drawPhrase(sceneId){
+  const s=SCENES.find(x=>x.id===sceneId);
+  const m=$('main');
+  if(si>=s.phrases.length){
+    markActivity();save();
+    m.innerHTML=`<div class="empty"><div class="big">🗣️</div>
+      <div class="h-display" style="font-size:26px;color:var(--ink)">Great job!</div>
+      <p class="mt16">「${s.title}」${s.phrases.length}フレーズを練習しました。</p>
+      <button class="btn mt16" onclick="sub=null;render()">シーン一覧に戻る</button></div>`;
+    return;
+  }
+  const [en,jp]=s.phrases[si];
+  m.innerHTML=`
+  <button class="back-link" onclick="sub=null;render()">‹ ${s.title}をやめる</button>
+  <div class="fc-progress"><span>${si+1} / ${s.phrases.length}</span><span>${s.ico} ${s.title}</span></div>
+  <div class="phrase-card">
+    <div class="en">${esc(en)}</div>
+    <div class="jp">${esc(jp)}</div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:18px">
+      <button class="btn ghost sm" onclick="speak('${en.replace(/'/g,"\\'")}',0.95)">🔊 お手本</button>
+      <button class="btn ghost sm" onclick="speak('${en.replace(/'/g,"\\'")}',0.7)">🐢 ゆっくり</button>
+    </div>
+  </div>
+  <button class="mic-btn" id="micBtn" onclick="startASR('${sceneId}')">🎙️</button>
+  <div style="text-align:center" class="jp-sub">${ASR?'マイクをタップして、上の文を声に出す':'（この環境では音声認識が使えないため自己評価モード）'}</div>
+  <div id="asrResult"></div>
+  <div style="display:flex;gap:10px;margin-top:16px">
+    ${si>0?`<button class="btn ghost sm" style="flex:1" onclick="si--;drawPhrase('${sceneId}')">‹ 前へ</button>`:''}
+    <button class="btn sm" style="flex:1" onclick="state.spoken++;save();si++;drawPhrase('${sceneId}')">言えた！次へ ›</button>
+  </div>`;
+}
+function startASR(sceneId){
+  const s=SCENES.find(x=>x.id===sceneId);
+  const target=s.phrases[si][0];
+  if(!ASR){toast('自己評価モード：声に出したら「言えた！」をタップ');speak(target,0.85);return;}
+  if(recognizing)return;
+  const rec=new ASR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1;
+  const btn=$('micBtn');btn.classList.add('listening');recognizing=true;
+  rec.onresult=e=>{
+    const heard=e.results[0][0].transcript;
+    const tw=normalize(target),hw=normalize(heard);
+    const hit=tw.filter(w=>hw.includes(w));
+    const score=Math.round(hit.length/tw.length*100);
+    state.spoken++;state.xp+=Math.round(score/10);markActivity();save();
+    $('asrResult').innerHTML=`
+    <div class="card" style="text-align:center;margin-top:14px">
+      <div class="score-big" style="color:${score>=80?'var(--pine)':score>=50?'#9A6B00':'var(--verm)'}">${score}%</div>
+      <div class="word-diff" style="margin-top:8px">${tw.map(w=>`<span class="${hw.includes(w)?'ok':'ng'}">${esc(w)}</span>`).join('')}</div>
+      <div class="heard">聞き取り: "${esc(heard)}"</div>
+      ${score>=80?'<div class="jp-sub mt16">🎉 素晴らしい発音です！</div>':'<div class="jp-sub mt16">赤い単語を意識してもう一度どうぞ</div>'}
+    </div>`;
+  };
+  rec.onerror=e=>{toast(e.error==='not-allowed'?'マイクの使用が許可されていません':'認識できませんでした。もう一度どうぞ');};
+  rec.onend=()=>{btn.classList.remove('listening');recognizing=false;};
+  rec.start();
+}
+
+/* ---------------- STATS ---------------- */
+function viewStats(){
+  const learned=Object.values(state.cards).filter(c=>c.reps>0).length;
+  const gDone=Object.keys(state.grammar).length;
+  const days=[];const labels=['日','月','火','水','木','金','土'];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push({l:labels[d.getDay()],hit:!!state.days[todayStr(d)]});}
+  return `
+  <div class="eyebrow">Progress</div>
+  <div class="section-title">学習記録</div>
+  <p class="jp-sub mb16">「続けた日数」がいちばんの実力指標です。</p>
+  <div class="stat-grid">
+    <div class="stat-cell"><div class="num" style="color:var(--verm)">${state.streak}<span style="font-size:15px">日</span></div><div class="lbl">連続学習ストリーク</div></div>
+    <div class="stat-cell"><div class="num">${state.xp}</div><div class="lbl">合計XP</div></div>
+    <div class="stat-cell"><div class="num" style="color:var(--pine)">${learned}</div><div class="lbl">習得中の単語</div></div>
+    <div class="stat-cell"><div class="num">${state.reviews}</div><div class="lbl">累計レビュー回数</div></div>
+    <div class="stat-cell"><div class="num">${gDone}<span style="font-size:15px">/${GRAMMAR.length}</span></div><div class="lbl">文法レッスン完了</div></div>
+    <div class="stat-cell"><div class="num">${state.spoken}</div><div class="lbl">声に出した回数</div></div>
+  </div>
+  <div class="card mt16">
+    <h3>この7日間</h3>
+    <div class="week-row">${days.map(d=>`<div class="week-day"><div class="dot ${d.hit?'hit':''}"></div><div class="dl">${d.l}</div></div>`).join('')}</div>
+  </div>
+  <div class="card" style="background:var(--bone);border-style:dashed">
+    <h3 style="font-size:13px">📚 このアプリの学習設計</h3>
+    <div class="jp-sub" style="font-size:12.5px">①<b>間隔反復（SM-2）</b>：忘却曲線に沿って復習間隔を自動調整。②<b>パターン練習</b>：文法は「使う形」で覚える。③<b>アウトプット仮説</b>：声に出すことで気づきと定着を促進（Swain, 1985）。1日10分でも毎日続けることが最大の近道です。</div>
+  </div>`;
+}
+
+/* ---------------- nav & boot ---------------- */
+function go(t){tab=t;sub=null;render();}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+// grammar lesson quiz needs deferred draw after innerHTML
+const _origRender=render;
+render=function(){_origRender();if(tab==='grammar'&&sub){const g=GRAMMAR.find(x=>x.id===sub);if(g)drawQuiz(g);}};
+(async()=>{await load();render();})();
+/* PWA: offline support (no-op on file:// or inside sandboxed preview) */
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
